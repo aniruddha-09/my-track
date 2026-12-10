@@ -1,15 +1,28 @@
 /**
  * Expense Autopsy — MongoDB Seed Script
- * Run: node seed_mongo.js
- * 
+ *
+ *   cp .env.example .env   # then set MONGODB_URI
+ *   npm install
+ *   node seed_mongo.js
+ *
+ * Reads MONGODB_URI from the environment. A gitignored `.env` file is loaded
+ * with dotenv and does not override a variable that is already set.
+ *
  * Seeds a full, realistic dataset for the "vikas@example.com" user so the
  * Flutter app has NO hardcoded fallback data.
  */
 
+require('dotenv').config();
+
 const { MongoClient } = require('mongodb');
 
-const URI =
-  'mongodb+srv://nickhasntlost_db_user:Pz03WjAzQ8pv7ygA@cluster0.mgoqoor.mongodb.net/expense_app?retryWrites=true&w=majority&appName=Cluster0';
+const URI = process.env.MONGODB_URI;
+if (!URI) {
+  console.error(
+    'MONGODB_URI is not set. Copy .env.example to .env, set MONGODB_URI, and re-run.',
+  );
+  process.exit(1);
+}
 
 const USER_EMAIL = 'vikas@example.com';
 
@@ -164,6 +177,7 @@ async function seed() {
     console.log('\n🎉 All done! MongoDB is fully seeded for vikas@example.com');
   } catch (err) {
     console.error('❌ Seed failed:', err);
+    process.exitCode = 1;
   } finally {
     await client.close();
   }

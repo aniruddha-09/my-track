@@ -40,11 +40,13 @@ class BehaviorEngine {
   ///   [openCountToday]   — how many times user opened this app today
   ///   [budgetUsedPct]    — fraction of monthly budget already spent (0.0–1.0)
   ///   [monthlyLeakage]   — total avoidable monthly spend in ₹
+  ///   [now]              — clock for the time-of-day factor (defaults to now)
   static int score({
     required String packageName,
     required int openCountToday,
     required double budgetUsedPct,
     required double monthlyLeakage,
+    DateTime? now,
   }) {
     final app = watchedApps[packageName];
     if (app == null) return 0;
@@ -60,7 +62,7 @@ class BehaviorEngine {
     }
 
     // Time of day — late night impulse bonus
-    final hour = DateTime.now().hour;
+    final hour = (now ?? DateTime.now()).hour;
     if (hour >= 22 || hour < 6) {
       risk += 20; // late night / early morning
     } else if (hour >= 18)          risk += 10; // evening

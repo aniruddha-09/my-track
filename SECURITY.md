@@ -1,140 +1,57 @@
-# MongoDB Credentials Security Guide
+# MongoDB credentials
 
-## ⚠️ CRITICAL SECURITY ISSUE
+The Atlas username and password are not stored in the repository. Both the Flutter app and the Node seed script read a `MONGODB_URI` value from local configuration.
 
-The MongoDB connection URI with hardcoded credentials is currently exposed in:
-- `lib/services/db_service.dart` (line 5-6)
+## Rotate the previously exposed credentials
 
-**Credentials exposed:**
-- Username: `nickhasntlost_db_user`
-- Password: `Pz03WjAzQ8pv7ygA`
-- Cluster: `cluster0.mgoqoor.mongodb.net`
+An Atlas connection string used to be hardcoded in `lib/services/db_service.dart` and `seed_mongo.js`, and it was also written in an earlier version of this file. Those values are still reachable in git history. This change does not rewrite history.
 
-**Action Required:**
-1. ✅ Rotate the MongoDB credentials immediately
-2. ✅ Move to environment variables/secure config
-3. ✅ Never commit credentials to git
+**The repository owner must rotate the exposed Atlas database user** before using the cluster again:
 
-## Solution: Use `flutter_dotenv`
+1. In MongoDB Atlas, delete that database user (or change its password) and create a new user with access only to the `expense_app` database.
+2. Copy `.env.example` to `.env` and set `MONGODB_URI` to the new connection string.
+3. Do not commit `.env`, and do not paste the new password into source, docs, or pull requests.
+4. Restrict the Atlas network access list to the IPs that should connect.
 
-### Step 1: Add dependency
+## Flutter
 
-```yaml
-# pubspec.yaml
-dependencies:
-  flutter_dotenv: ^5.1.0
+`DbService.mongoUri` is `String.fromEnvironment('MONGODB_URI')`. Pass the gitignored env file at compile time, or pass the variable directly:
+
+```bash
+cp .env.example .env
+# edit .env
+
+flutter pub get
+flutter run --dart-define-from-file=.env
 ```
 
-### Step 2: Create `.env.example` (commit this)
-
-```env
-# .env.example - Copy this to .env and fill in real values
-# DO NOT COMMIT .env - add to .gitignore
-
-MONGODB_URI=mongodb+srv://your_username:your_password@cluster0.mgoqoor.mongodb.net/expense_app?retryWrites=true&w=majority&appName=Cluster0
+```bash
+flutter run --dart-define=MONGODB_URI='mongodb+srv://...'
 ```
 
-### Step 3: Create `.env` (add to .gitignore)
+`flutter test` does not need a database or a `.env` file. If `MONGODB_URI` is missing, `DbService.connect()` returns without opening a connection.
 
-```env
-# .env - DO NOT COMMIT THIS FILE
-MONGODB_URI=mongodb+srv://YOUR_USERNAME:YOUR_PASSWORD@cluster0.mgoqoor.mongodb.net/expense_app?retryWrites=true&w=majority&appName=Cluster0
+`--dart-define-from-file` accepts the same `.env` format the seed script uses (`KEY=value`, `#` comments). Quote values that contain `#` or spaces.
+
+## Seed script
+
+```bash
+npm install
+cp .env.example .env
+# edit .env
+node seed_mongo.js
 ```
 
-### Step 4: Update `.gitignore`
+`seed_mongo.js` loads `.env` with the `dotenv` package. A `MONGODB_URI` already set in the environment is left as-is. The script exits with an error if the variable is missing, and it does not print the URI.
 
-```gitignore
-# Environment variables
-.env
-.env.local
-.env.*.local
-```
+## What is committed
 
-### Step 5: Update `main.dart` to load env vars
+| File | Committed? | Contents |
+|---|---|---|
+| `.env.example` | Yes | Placeholders only |
+| `.env` | No (gitignored) | The real connection string |
+| `node_modules/` | No (gitignored) | Installed with `npm install` |
 
-```dart
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+## Production
 
-void main() async {
-  await dotenv.load(fileName: '.env');
-  // ... rest of main
-}
-```
-
-### Step 6: Update `DbService`
-
-```dart
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-
-class DbService {
-  static String? _loadUri() {
-    final uri = dotenv.env['MONGODB_URI'];
-    if (uri == null) {
-      print('ERROR: MONGODB_URI not found in .env file');
-      return null;
-    }
-    return uri;
-  }
-
-  static String get mongoUri => _loadUri() ??
-    'mongodb+srv://error:error@localhost'; // fallback, won't work
-
-  static Db? _db;
-
-  static Future<void> connect() async {
-    try {
-      _db = await Db.create(mongoUri);
-      await _db!.open();
-      if (kDebugMode) {
-        print('Connected to MongoDB!');
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error connecting to MongoDB: $e');
-      }
-    }
-  }
-  // ... rest of class
-}
-```
-
-## Production Deployment
-
-For production (Firebase, AWS, Google Cloud, etc.):
-
-1. **Google Cloud / Firebase:**
-   - Use Cloud Secret Manager
-   - Load secrets at runtime
-
-2. **AWS:**
-   - Use AWS Secrets Manager or Parameter Store
-   - Set as environment variables in Lambda/EC2
-
-3. **GitHub Actions:**
-   - Store secrets in GitHub Settings > Secrets
-   - Reference as `${{ secrets.MONGODB_URI }}`
-
-## Steps Taken So Far
-
-- ✅ Created `watched_apps_registry.dart` to consolidate app list
-- ✅ Updated `DbService` with enhanced query methods
-- ✅ Created MongoDB setup script with 200+ dummy events
-- ❌ **TODO:** Update `db_service.dart` to use `.env` variables
-- ❌ **TODO:** Create `.env.example` file
-- ❌ **TODO:** Add `flutter_dotenv` to pubspec.yaml
-- ❌ **TODO:** Rotate MongoDB credentials
-
-## Important Security Notes
-
-1. **Never commit `.env` files** - Add to `.gitignore`
-2. **Rotate credentials immediately** after exposure
-3. **Use strong passwords** (minimum 20 characters, mixed case + numbers + symbols)
-4. **Enable MongoDB IP Whitelist** - only allow your server IPs
-5. **Use connection string encryption** when possible
-6. **Audit MongoDB access logs** for unauthorized access
-
-## Reference
-
-- [Flutter Dotenv Package](https://pub.dev/packages/flutter_dotenv)
-- [MongoDB Security Best Practices](https://docs.mongodb.com/realm/security/)
-- [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
+Client builds embed `MONGODB_URI` because it is a compile-time define. Treat a shipped binary as containing that secret, limit the database user's privileges, and use Atlas network restrictions. For hosted CI, store the URI in the CI secret store and pass it with `--dart-define` or `--dart-define-from-file` from a file that is not checked in.
