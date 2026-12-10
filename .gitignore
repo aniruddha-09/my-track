@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets. Commit .env.example only.
+.env
+.env.local
+.env.*.local
+
+# Node dependencies for seed_mongo.js
+node_modules/

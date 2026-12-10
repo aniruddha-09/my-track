@@ -1,5 +1,9 @@
 {
+  "scripts": {
+    "seed": "node seed_mongo.js"
+  },
   "devDependencies": {
+    "dotenv": "^16.6.1",
     "mongodb": "^7.1.1"
   }
 }

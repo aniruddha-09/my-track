@@ -2,14 +2,26 @@ import 'package:mongo_dart/mongo_dart.dart';
 import 'package:flutter/foundation.dart';
 
 class DbService {
-  static const String _uri =
-      'mongodb+srv://nickhasntlost_db_user:Pz03WjAzQ8pv7ygA@cluster0.mgoqoor.mongodb.net/expense_app?retryWrites=true&w=majority&appName=Cluster0';
+  /// Atlas connection string, compiled in from configuration.
+  /// Not stored in the repository. Copy `.env.example` to `.env` and run
+  /// `flutter run --dart-define-from-file=.env`, or pass
+  /// `--dart-define=MONGODB_URI=...`. See `SECURITY.md`.
+  static const String mongoUri = String.fromEnvironment('MONGODB_URI');
 
   static Db? _db;
 
   static Future<void> connect() async {
+    if (mongoUri.isEmpty) {
+      if (kDebugMode) {
+        print(
+          'MONGODB_URI is not set. Copy .env.example to .env and run '
+          'flutter with --dart-define-from-file=.env (see SECURITY.md).',
+        );
+      }
+      return;
+    }
     try {
-      _db = await Db.create(_uri);
+      _db = await Db.create(mongoUri);
       await _db!.open();
       if (kDebugMode) print('✅ Connected to MongoDB');
     } catch (e) {

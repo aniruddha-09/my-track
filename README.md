@@ -644,9 +644,7 @@ All MongoDB operations. Uses a singleton `Db` instance with auto-reconnect via `
 
 #### Connection
 
-```
-mongodb+srv://<user>:<pass>@cluster0.mgoqoor.mongodb.net/expense_app
-```
+The Atlas URI is not stored in source. `DbService` reads the compile-time `MONGODB_URI` define (`flutter run --dart-define-from-file=.env`). Copy `.env.example` to a gitignored `.env` and set the variable. See [SECURITY.md](SECURITY.md).
 
 #### Key methods
 
@@ -852,19 +850,19 @@ The app shows a permission request sheet on first launch (and when Usage Access 
 - Flutter 3.x SDK
 - Android Studio with Android SDK 31+
 - Node.js (for database seeding)
-- A MongoDB Atlas cluster (connection string already configured in `db_service.dart`)
+- A MongoDB Atlas cluster. Copy `.env.example` to `.env` and set `MONGODB_URI` (see [SECURITY.md](SECURITY.md)). Do not commit `.env`.
 
 ### Clone & Run
 
 ```bash
-git clone https://github.com/ani-coder01/my-track
-cd expense-autopsy-flutter
+git clone https://github.com/aniruddha-09/my-track
+cd my-track
 
 # Install Flutter dependencies
 flutter pub get
 
 # Connect your Android device via USB (enable USB debugging)
-flutter run
+flutter run --dart-define-from-file=.env
 ```
 
 ### First-time Permissions
@@ -879,10 +877,11 @@ On first launch on your device:
 
 ## Seeding the Database
 
-The seed script inserts a complete, realistic dataset for `vikas@example.com`.
+The seed script inserts a complete, realistic dataset for `vikas@example.com`. It reads `MONGODB_URI` from `.env` (see `.env.example`).
 
 ```bash
 # From the project root
+npm install
 node seed_mongo.js
 ```
 

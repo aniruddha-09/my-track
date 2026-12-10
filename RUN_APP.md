@@ -104,11 +104,9 @@ After "flutter run", verify:
 
 ## 🔐 Security Checklist (Before Production)
 
-- [ ] Move MongoDB URI to `.env` file (see SECURITY.md)
-- [ ] Rotate exposed credentials (URGENT)
-- [ ] Add `flutter_dotenv` to pubspec.yaml
-- [ ] Load `.env` in main.dart before app initialization
-- [ ] Add `.env` to `.gitignore`
+- [x] MongoDB URI comes from configuration, not source (`--dart-define-from-file=.env` for Flutter, dotenv for `seed_mongo.js`). See SECURITY.md.
+- [ ] Rotate the Atlas user that was previously committed (still in git history) — URGENT
+- [x] `.env` is gitignored; `.env.example` has placeholders only
 - [ ] Test with real MongoDB credentials
 - [ ] Set MongoDB IP whitelist
 - [ ] Enable access logs on MongoDB

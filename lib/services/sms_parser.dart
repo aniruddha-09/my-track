@@ -42,7 +42,12 @@ class SmsParser {
       final match = pattern.firstMatch(smsBody);
       if (match != null && match.groupCount >= 2) {
         try {
-          final amountStr = match.group(1)!.replaceAll(',', '');
+          // '.' is in the amount pattern, so a sentence period after the
+          // number (e.g. "INR 1,234. Info:") is captured with the amount.
+          var amountStr = match.group(1)!.replaceAll(',', '');
+          if (amountStr.endsWith('.')) {
+            amountStr = amountStr.substring(0, amountStr.length - 1);
+          }
           final amount = double.parse(amountStr);
           final merchant = match.group(2)!.trim();
 
@@ -64,7 +69,8 @@ class SmsParser {
 
   /// Find which watched app matches this merchant (fuzzy match)
   static String? fuzzyMatchWatchedApp(String merchant) {
-    final merchantLower = merchant.toLowerCase();
+    final merchantLower = merchant.trim().toLowerCase();
+    if (merchantLower.isEmpty) return null;
 
     for (final entry in BehaviorEngine.watchedApps.entries) {
       final appName = entry.value.name.toLowerCase();
